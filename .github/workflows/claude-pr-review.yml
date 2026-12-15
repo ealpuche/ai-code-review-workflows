@@ -58,11 +58,16 @@ jobs:
   revision:
     name: Revisión con Claude
     # Solo PRs listos para revisar y abiertos desde una rama del mismo
-    # repositorio: los PRs desde forks no reciben secretos.
+    # repositorio: los PRs desde forks no reciben secretos. Tampoco los
+    # eventos que dispara Dependabot: GitHub no les entrega los secretos de
+    # Actions y el job fallaría en "Comprobar la credencial". Se mira
+    # `github.actor` y no el autor del PR: si alguien cierra y reabre un PR de
+    # Dependabot, la revisión corre con los secretos de quien lo reabrió.
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
