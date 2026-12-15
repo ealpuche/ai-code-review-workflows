@@ -19,7 +19,7 @@ Cada repositorio revisado
 
 En cada PR, el workflow:
 
-1. Comprueba que exista una credencial de Anthropic y que el PR no sea borrador ni venga de un fork.
+1. Comprueba que exista una credencial de Anthropic y que el PR no sea borrador, no venga de un fork y no lo haya abierto Dependabot.
 2. Lee `.github/claude-review.md` **desde la rama base** (un PR no puede cambiar las reglas con las que se revisa a sí mismo) y la entrega a Claude como memoria de usuario (`~/.claude/CLAUDE.md`). No se escribe en el `CLAUDE.md` del repo porque la Action lo restaura desde la rama base antes de correr.
 3. Arma un **paquete de revisión ciega** en `.revision-ia/`: la descripción del PR sin firmas de autoría ("Generated with Claude Code", `Co-Authored-By`), el diff contra el merge-base y la lista de archivos. Claude no recibe ni puede consultar los comentarios del PR, así que no lo influyen otras revisiones (Copilot, revisiones anteriores).
 4. Corre Claude con [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action) usando el prompt de revisión de este repositorio (`modo: propio`, por defecto). Reglas principales: leer el diff completo, juzgar solo lo observable (si falta información, marcar EVIDENCIA INSUFICIENTE), recorrer una lista de casos límite, verificar las afirmaciones de la documentación contra el código, revisar las guardas de operaciones destructivas, respetar la sección de fuera de alcance del PR salvo riesgos graves y no emitir un hallazgo BLOQUEANTE o IMPORTANTE sin un caso que lo reproduzca. Publica un comentario en línea por hallazgo (H1, H2… con severidad y confianza) y **siempre** un comentario "## Revisión de Claude" con el SHA, la tabla de hallazgos y un veredicto: APROBAR, APROBAR CON CAMBIOS o RECHAZAR.
@@ -102,6 +102,7 @@ Cada versión lleva su etiqueta exacta (`v1.1.0`) y la etiqueta `v1` se mueve a 
 
 - Revisa al **abrir, reabrir o marcar listo** un PR, no en cada push. Para revisar de nuevo tras cambios, cierra y reabre el PR. En `modo: propio` cada revisión publica su propio resumen; en `modo: plugin` el plugin omite PRs que ya tienen un comentario suyo.
 - Los PRs desde forks no se revisan.
+- Los PRs de Dependabot no se revisan al abrirse, porque GitHub no les entrega los secretos de Actions. Para revisar uno, ciérralo y reábrelo: la revisión corre con los secretos de quien lo reabre.
 - La política se lee de la rama base, pero el caller (`revision-ia.yml` y su bloque `with`) es el de la rama del PR. Una rama creada antes de actualizar el caller sigue usando sus valores viejos, por ejemplo `max_turns: 8`, hasta que se actualice desde `main` (`gh pr update-branch`).
 - El token de `claude setup-token` dura un año. Al pegarlo, la terminal puede partirlo en dos renglones: guárdalo con `printf '%s' "$T" | gh secret set ...` para que llegue completo y sin saltos de línea.
 - El reintento puede repetir comentarios si el primer intento alcanzó a publicar algo antes de fallar. Es poco probable, porque casi todas las fallas ocurren antes de que Claude empiece.
